@@ -7,7 +7,8 @@ declare global {
   }
 }
 
-const GA_MEASUREMENT_ID = (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim();
+const GA_MEASUREMENT_ID =
+  (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim() || 'G-4BN5CJ16HD';
 
 let isInitialized = false;
 
@@ -25,6 +26,15 @@ export const initAnalytics = (): void => {
   isInitialized = true;
 
   window.dataLayer = window.dataLayer || [];
+
+  // If index.html already injected the gtag script for this ID, avoid double-configuring on initial boot
+  const existingScript = document.querySelector(
+    `script[src*="id=${GA_MEASUREMENT_ID}"]`
+  );
+  if (existingScript && typeof window.gtag === 'function') {
+    return;
+  }
+
   if (typeof window.gtag !== 'function') {
     window.gtag = function gtag(...args: unknown[]) {
       window.dataLayer.push(args);
@@ -37,10 +47,6 @@ export const initAnalytics = (): void => {
     anonymize_ip: true,
   });
 
-  // Inject gtag.js script asynchronously if not already loaded
-  const existingScript = document.querySelector(
-    `script[src*="id=${GA_MEASUREMENT_ID}"]`
-  );
   if (!existingScript) {
     const script = document.createElement('script');
     script.async = true;
@@ -60,17 +66,10 @@ const sendEvent = (eventName: string, params?: Record<string, unknown>): void =>
 
 export const trackPageView = (path: string, title?: string): void => {
   if (!isAnalyticsEnabled()) return;
-  if (hasEnvMeasurementId() && GA_MEASUREMENT_ID && typeof window.gtag === 'function') {
-    window.gtag('config', GA_MEASUREMENT_ID, {
-      page_path: path,
-      page_title: title || document.title,
-    });
-  } else {
-    sendEvent('page_view', {
-      page_path: path,
-      page_title: title || document.title,
-    });
-  }
+  sendEvent('page_view', {
+    page_path: path,
+    page_title: title || document.title,
+  });
 };
 
 export const trackViewItem = (product: Product): void => {
