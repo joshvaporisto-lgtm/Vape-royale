@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { CatalogSection } from './components/CatalogSection';
 import { HowItWorks } from './components/HowItWorks';
+import { FAQSection } from './components/FAQSection';
 import { Footer } from './components/Footer';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
@@ -25,6 +26,7 @@ export default function App() {
           <Hero />
           <CatalogSection />
           <HowItWorks />
+          <FAQSection />
         </main>
 
         {/* Footer */}

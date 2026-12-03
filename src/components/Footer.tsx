@@ -3,6 +3,7 @@ import { useStore } from '../context/StoreContext';
 import { CATEGORIES, STORE_CONFIG } from '../data/storeData';
 import { ShieldAlert, MessageCircle, Clock } from 'lucide-react';
 import { Logo } from './Logo';
+import { trackWhatsAppClick } from '../utils/analytics';
 
 export const Footer: React.FC = () => {
   const {
@@ -78,6 +79,7 @@ export const Footer: React.FC = () => {
                   href={directWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick('footer_link')}
                   className="hover:text-white transition-colors inline-flex items-center gap-1.5 text-[#2E8B57] hover:text-[#42B877] font-semibold"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
@@ -102,6 +104,17 @@ export const Footer: React.FC = () => {
                   className="hover:text-[#FAF8F5] transition-colors cursor-pointer"
                 >
                   Fulfillment Protocol
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('faq-section');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="hover:text-[#FAF8F5] transition-colors cursor-pointer"
+                >
+                  Commercial FAQ & Wholesale Terms
                 </button>
               </li>
               <li className="pt-2 text-[#6F6B64] text-[11px]">

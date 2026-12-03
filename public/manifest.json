@@ -1,0 +1,17 @@
+{
+  "short_name": "Vape Royale",
+  "name": "Vape Royale — Commercial Wholesale & Direct Fulfillment",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#FAF8F5",
+  "theme_color": "#07090C",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "categories": ["shopping", "business"]
+}

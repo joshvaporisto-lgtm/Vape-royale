@@ -3,6 +3,7 @@ import { ShoppingBag, MessageCircle, Clock } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { CATEGORIES, STORE_CONFIG } from '../data/storeData';
 import { Logo } from './Logo';
+import { trackWhatsAppClick } from '../utils/analytics';
 
 export const Header: React.FC = () => {
   const {
@@ -34,6 +35,7 @@ export const Header: React.FC = () => {
               href={directWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackWhatsAppClick('header_top_bar')}
               className="inline-flex items-center gap-1.5 text-stone-300 hover:text-emerald-400 transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
@@ -131,6 +133,15 @@ export const Header: React.FC = () => {
             >
               Fulfillment Protocol
             </button>
+            <button
+              onClick={() => {
+                const el = document.getElementById('faq-section');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="hover:text-[#0C0E13] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              FAQ
+            </button>
           </nav>
 
           {/* Zone 3: Direct WhatsApp & Cart Actions */}
@@ -140,6 +151,7 @@ export const Header: React.FC = () => {
               href={directWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackWhatsAppClick('header_main_nav')}
               className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#124E33] text-white hover:bg-[#0E3D28] transition-colors border border-[#165B3C] shadow-xs"
               title="Chat directly with dispatch desk on WhatsApp (+61 480 850 123)"
             >

@@ -13,6 +13,14 @@ import {
   PRODUCTS,
   STORE_CONFIG,
 } from '../data/storeData';
+import {
+  trackAddToCart,
+  trackBeginCheckout,
+  trackCategoryFilter,
+  trackPageView,
+  trackViewItem,
+  trackWhatsAppOrder,
+} from '../utils/analytics';
 
 interface CartLineItem {
   key: string;
@@ -160,6 +168,65 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   };
 
+  // SEO & Deep-linking: listen to URL hash to open products or categories automatically
+  useEffect(() => {
+    const handleHash = () => {
+      const hash = window.location.hash.replace(/^#\/?/, '');
+      if (!hash) return;
+
+      // Check if hash matches a product
+      const matchedProduct = PRODUCTS.find((p) => p.id === hash);
+      if (matchedProduct) {
+        setActiveProductId(matchedProduct.id);
+        return;
+      }
+
+      // Check if hash matches a category
+      const matchedCat = CATEGORIES.find((c) => c.id === hash);
+      if (matchedCat) {
+        setActiveCategory(matchedCat.id);
+        const el = document.getElementById('catalog-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    };
+
+    handleHash();
+    window.addEventListener('hashchange', handleHash);
+    return () => window.removeEventListener('hashchange', handleHash);
+  }, []);
+
+  // Synchronize document title and URL hash dynamically when viewing products
+  useEffect(() => {
+    if (activeProductId) {
+      const product = PRODUCTS.find((p) => p.id === activeProductId);
+      if (product) {
+        const nextTitle = `${product.name} | Vape Royale Wholesale & Retail`;
+        document.title = nextTitle;
+        window.history.replaceState(null, '', `#${product.id}`);
+        trackPageView(`/#${product.id}`, nextTitle);
+        trackViewItem(product);
+      }
+    } else {
+      document.title = 'Vape Royale | Wholesale & Retail Disposable Vapes, Pods & E-Liquids';
+      if (window.location.hash && PRODUCTS.some((p) => `#${p.id}` === window.location.hash)) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    }
+  }, [activeProductId]);
+
+  useEffect(() => {
+    if (activeCategory !== 'all') {
+      trackCategoryFilter(activeCategory);
+    }
+  }, [activeCategory]);
+
+  useEffect(() => {
+    if (isCheckoutOpen && cartLineItems.length > 0) {
+      trackBeginCheckout(cartLineItems, cartSubtotal);
+    }
+  }, [isCheckoutOpen]);
+
   // Cart state: Record of "productId|flavor" -> quantity
   const [cart, setCart] = useState<Record<string, number>>(() => {
     try {
@@ -271,6 +338,12 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const addToCart = (productId: string, flavor: string, quantity: number) => {
     if (quantity <= 0) return;
     const key = `${productId}|${flavor}`;
+    const product = PRODUCTS.find((p) => p.id === productId);
+    if (product) {
+      const updatedUnits = getUnitsInCartForProduct(productId) + quantity;
+      const unitPrice = getUnitPrice(product, updatedUnits);
+      trackAddToCart(product, flavor, quantity, unitPrice);
+    }
     setCart((prev) => ({
       ...prev,
       [key]: (prev[key] || 0) + quantity,
@@ -396,6 +469,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       whatsappUrl,
     };
 
+    trackWhatsAppOrder(orderId, cartLineItems, grandTotal, deliveryFee, data.shipMethod);
     setOrders((prev) => [newOrder, ...prev]);
     clearCart();
     setIsCheckoutOpen(false);

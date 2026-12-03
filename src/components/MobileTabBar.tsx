@@ -2,6 +2,7 @@ import React from 'react';
 import { Home, Layers, MessageCircle, ShoppingBag, Clock } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { STORE_CONFIG } from '../data/storeData';
+import { trackWhatsAppClick } from '../utils/analytics';
 
 export const MobileTabBar: React.FC = () => {
   const {
@@ -24,6 +25,7 @@ export const MobileTabBar: React.FC = () => {
         href={directWhatsAppUrl}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackWhatsAppClick('floating_desktop_button')}
         className="fixed right-6 bottom-6 z-40 hidden md:inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#124E33] text-white font-semibold text-xs shadow-lg hover:bg-[#0E3F29] transition-all cursor-pointer border border-[#1B6343]/50"
         title="Chat with dispatch on WhatsApp"
       >
@@ -66,6 +68,7 @@ export const MobileTabBar: React.FC = () => {
           href={directWhatsAppUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackWhatsAppClick('mobile_bottom_bar')}
           className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#124E33] text-white shadow-md hover:bg-[#0E3F29] cursor-pointer -mt-3.5 border-2 border-white"
           title="Direct WhatsApp"
         >

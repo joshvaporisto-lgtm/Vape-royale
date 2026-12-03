@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, MessageCircle, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { PRODUCTS, STORE_CONFIG } from '../data/storeData';
+import { trackWhatsAppClick } from '../utils/analytics';
 
 interface FlavorOption {
   name: string;
@@ -66,6 +67,7 @@ export const Hero: React.FC = () => {
                 href={directWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackWhatsAppClick('hero_cta')}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-lg bg-[#124E33] hover:bg-[#0E3D28] text-white font-semibold text-xs sm:text-sm shadow-sm transition-all cursor-pointer border border-[#165B3C]"
               >
                 <MessageCircle className="w-4 h-4 text-emerald-300" />
