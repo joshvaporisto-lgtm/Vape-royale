@@ -24,13 +24,13 @@ export const AgeGateModal: React.FC = () => {
         </h2>
 
         <p className="mt-2 text-xs sm:text-sm text-[#6F6B64] leading-relaxed">
-          This portal distributes adult nicotine and inhalation vapor products. You must be at least 21 years of age (or 18+ where governed by local jurisdiction) to enter.
+          This Australian portal distributes adult nicotine and vapor products. You must be at least 18 years of age to enter and place orders.
         </p>
 
         {denied && (
           <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
-            <span>Access restricted. You must meet legal age requirements to view or order from this catalog.</span>
+            <span>Access restricted. You must be 18 years or older to view or order from this catalog.</span>
           </div>
         )}
 
@@ -39,18 +39,18 @@ export const AgeGateModal: React.FC = () => {
             onClick={() => verifyAge(true)}
             className="flex-1 py-3 px-4 rounded-lg bg-[#0C0E13] hover:bg-[#1E222B] text-[#FAF8F5] font-semibold text-xs transition-all cursor-pointer shadow-sm border border-[#242833]"
           >
-            I am 21 or older (Enter)
+            I am 18 or older (Enter)
           </button>
           <button
             onClick={() => setDenied(true)}
             className="py-3 px-4 rounded-lg border border-[#EAE6DF] hover:bg-[#FAF8F5] text-[#3C3A36] font-semibold text-xs transition-colors cursor-pointer"
           >
-            Under Legal Age
+            Under 18
           </button>
         </div>
 
         <p className="mt-4 text-[11px] text-[#9B9790]">
-          Strict age gate verification is mandated by federal and regional tobacco laws.
+          Strict adult age verification is enforced in accordance with Australian law.
         </p>
       </div>
     </div>

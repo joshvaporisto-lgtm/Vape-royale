@@ -68,9 +68,9 @@ export const OrdersModal: React.FC = () => {
                         </span>
                       </div>
                       <div className="text-xs text-[#6F6B64] mt-1">
-                        {new Date(ord.date).toLocaleDateString('en-US', {
-                          month: 'short',
+                        {new Date(ord.date).toLocaleDateString('en-AU', {
                           day: 'numeric',
+                          month: 'short',
                           year: 'numeric',
                           hour: 'numeric',
                           minute: '2-digit',

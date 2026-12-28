@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Product } from '../types';
 import { ProductArt } from './ProductArt';
 import { useStore } from '../context/StoreContext';
 import { PRICING_TIERS } from '../data/storeData';
-import { Layers } from 'lucide-react';
+import { Plus, Check, Layers } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -13,13 +13,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const {
     formatMoney,
     setActiveProductId,
+    addToCart,
+    getUnitsInCartForProduct,
   } = useStore();
+
+  const [justAdded, setJustAdded] = useState(false);
 
   const maxDiscountTier = PRICING_TIERS[PRICING_TIERS.length - 1];
   const maxDiscountPrice = Number((product.price * (1 - maxDiscountTier.off)).toFixed(2));
+  const unitsInCart = getUnitsInCartForProduct(product.id);
 
   const isOutOfStock = product.stock === 0;
   const isLowStock = product.stock > 0 && product.stock < 100;
+
+  const handleQuickAdd = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isOutOfStock) return;
+    const defaultFlavor = product.flavors[0] || 'Standard';
+    addToCart(product.id, defaultFlavor, 1);
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1100);
+  };
 
   return (
     <article className="group bg-white rounded-xl p-2.5 sm:p-3.5 border border-[#EAE6DF] hover:border-[#C5A880]/60 hover:shadow-md transition-all duration-200 flex flex-col justify-between w-full min-w-0">
@@ -31,14 +45,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         >
           <ProductArt product={product} />
 
-          {/* New Tag / Indicator */}
+          {/* New Tag */}
           {product.isNew && (
             <span className="absolute top-2 left-2 px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold tracking-wider uppercase bg-[#0C0E13] text-[#D4B68D] border border-[#C5A880]/30 shadow-xs">
               New
             </span>
           )}
 
-          {/* Flavor Count Pill in corner */}
+          {/* In-bag badge */}
+          {unitsInCart > 0 && (
+            <span className="absolute top-2 right-2 px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold bg-[#124E33] text-white shadow-xs">
+              {unitsInCart} in bag
+            </span>
+          )}
+
+          {/* Flavor Count Tag */}
           <span className="absolute bottom-2 right-2 px-1.5 sm:px-2 py-0.5 rounded bg-white/95 text-[10px] sm:text-[11px] font-medium text-stone-700 shadow-2xs border border-[#E5DFD5]">
             {product.flavors.length} {product.cat === 'devices' || product.cat === 'accessories' ? 'opts' : 'flavors'}
           </span>
@@ -59,7 +80,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               </span>
             ) : (
               <span className="text-emerald-800 font-medium text-[10px] sm:text-[11px] shrink-0">
-                In stock ({product.stock})
+                In stock
               </span>
             )}
           </div>
@@ -90,27 +111,57 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               </div>
             </div>
             <div className="text-[10px] sm:text-[11px] text-stone-600 font-medium mt-0.5 truncate">
-              Volume tier: <span className="text-[#80602D] font-semibold">{formatMoney(maxDiscountPrice)}</span>
+              Bulk from <span className="text-[#80602D] font-semibold">{formatMoney(maxDiscountPrice)}</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Card Action */}
+      {/* Card Actions: 1-tap Quick Add + Flavor Picker */}
       <div className="mt-2.5 sm:mt-3.5 pt-1 w-full">
-        <button
-          type="button"
-          onClick={() => setActiveProductId(product.id)}
-          disabled={isOutOfStock}
-          className={`w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-            isOutOfStock
-              ? 'bg-stone-100 text-stone-400 cursor-not-allowed'
-              : 'bg-[#0C0E13] hover:bg-[#1A1E28] text-white shadow-2xs border border-stone-900'
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5 text-[#D4B68D] shrink-0" />
-          <span className="truncate">{isOutOfStock ? 'Sold Out' : 'Select Flavors'}</span>
-        </button>
+        {isOutOfStock ? (
+          <button
+            type="button"
+            disabled
+            className="w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-semibold bg-stone-100 text-stone-400 cursor-not-allowed"
+          >
+            Sold Out
+          </button>
+        ) : (
+          <div className="flex items-center gap-1.5 w-full">
+            <button
+              type="button"
+              onClick={handleQuickAdd}
+              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs ${
+                justAdded
+                  ? 'bg-[#124E33] text-white border border-[#124E33]'
+                  : 'bg-[#0C0E13] hover:bg-[#1A1E28] text-white border border-stone-900'
+              }`}
+              title={`Quick add 1× ${product.flavors[0] || 'Standard'}`}
+            >
+              {justAdded ? (
+                <>
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Added</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3.5 h-3.5 text-[#D4B68D] shrink-0" />
+                  <span className="truncate">Add</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveProductId(product.id)}
+              className="py-2 sm:py-2.5 px-2 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-[#FAF8F5] hover:bg-[#EAE6DF] text-[#0C0E13] border border-[#EAE6DF] transition-colors cursor-pointer flex items-center justify-center gap-1 shrink-0"
+              title="Choose flavors or bulk quantities"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#80602D] shrink-0" />
+              <span className="truncate">Flavors</span>
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );

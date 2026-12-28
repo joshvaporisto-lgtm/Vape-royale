@@ -35,11 +35,12 @@ interface CheckoutData {
   contact: string;
   phone: string;
   business?: string;
-  street: string;
-  city: string;
+  address?: string;
+  street?: string;
+  city?: string;
   landmark?: string;
   shipMethod: 'standard' | 'express' | 'pickup';
-  payMethod: 'cod' | 'momo' | 'bank';
+  payMethod: 'cod' | 'payid' | 'bank';
   notes?: string;
 }
 
@@ -82,7 +83,7 @@ interface StoreContextType {
   cartListTotal: number;
   cartSavings: number;
   freeShippingThreshold: number;
-  addToCart: (productId: string, flavor: string, quantity: number) => void;
+  addToCart: (productId: string, flavor: string, quantity: number, silent?: boolean) => void;
   updateCartQty: (key: string, delta: number) => void;
   removeFromCart: (key: string) => void;
   clearCart: () => void;
@@ -96,7 +97,8 @@ interface StoreContextType {
 
   // Orders
   orders: OrderRecord[];
-  submitWhatsAppOrder: (data: CheckoutData) => { url: string; orderId: string };
+  submitWhatsAppOrder: (data: CheckoutData) => { url: string; orderId: string; message: string };
+  getQuickWhatsAppUrl: () => string;
   reorder: (orderId: string) => void;
 
   // Age Gate
@@ -208,7 +210,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         trackViewItem(product);
       }
     } else {
-      document.title = 'Vape Royale | Wholesale & Retail Disposable Vapes, Pods & E-Liquids';
+      document.title = 'Vape Royale Australia | Wholesale & Retail Disposable Vapes & Pods';
       if (window.location.hash && PRODUCTS.some((p) => `#${p.id}` === window.location.hash)) {
         window.history.replaceState(null, '', window.location.pathname);
       }
@@ -335,7 +337,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const freeShippingThreshold = STORE_CONFIG.freeShippingThreshold || 100;
 
   // Cart actions
-  const addToCart = (productId: string, flavor: string, quantity: number) => {
+  const addToCart = (productId: string, flavor: string, quantity: number, silent = false) => {
     if (quantity <= 0) return;
     const key = `${productId}|${flavor}`;
     const product = PRODUCTS.find((p) => p.id === productId);
@@ -348,7 +350,9 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       ...prev,
       [key]: (prev[key] || 0) + quantity,
     }));
-    showToast(`Added ${quantity} units (${flavor}) to cart`);
+    if (!silent) {
+      showToast(`Added ${quantity}× ${flavor} to bag`);
+    }
   };
 
   const updateCartQty = (key: string, delta: number) => {
@@ -383,9 +387,33 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
 
+  // Quick skip-form WhatsApp URL for 1-tap ordering directly from bag or checkout
+  const getQuickWhatsAppUrl = () => {
+    const isFree = cartSubtotal >= freeShippingThreshold;
+    const estDelivery = isFree ? 0 : STORE_CONFIG.deliveryFee;
+    const estTotal = cartSubtotal + estDelivery;
+
+    const lines = [
+      'Hi Vape Royale, I’d like to order:',
+      '',
+      ...cartLineItems.map(
+        (item) => `• ${item.quantity}× ${item.product.name} (${item.flavor}) — ${formatMoney(item.subtotal)}`
+      ),
+      '',
+      ...(cartSavings > 0 ? [`Bulk savings: -${formatMoney(cartSavings)}`] : []),
+      `Subtotal: ${formatMoney(cartSubtotal)}`,
+      `Est. delivery: ${estDelivery === 0 ? 'Free' : formatMoney(estDelivery)}`,
+      `*Est. total: ${formatMoney(estTotal)}*`,
+      '',
+      'Please confirm stock & payment details (I will share my delivery address here).',
+    ];
+
+    return `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
   // Order submission
   const submitWhatsAppOrder = (data: CheckoutData) => {
-    const orderId = `SH-${Date.now().toString().slice(-6)}`;
+    const orderId = `VR-${Date.now().toString().slice(-6)}`;
     const free = freeShippingThreshold;
     const isFree = cartSubtotal >= free;
 
@@ -404,44 +432,48 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
 
     const grandTotal = cartSubtotal + deliveryFee;
+    const fullAddress =
+      data.shipMethod === 'pickup'
+        ? 'Store Pickup'
+        : (data.address?.trim() ||
+            [data.street?.trim(), data.city?.trim()].filter(Boolean).join(', ') +
+              (data.landmark?.trim() ? ` (${data.landmark.trim()})` : ''));
 
     const payLabels = {
       cod: 'Cash on Delivery',
-      momo: 'Mobile Money',
-      bank: 'Bank Wire / Transfer',
+      payid: 'PayID / Osko',
+      bank: 'Bank Transfer / EFT',
     };
 
     // Construct formatted WhatsApp message with markdown
     const messageLines = [
       `*New Order ${orderId}*`,
-      `📅 ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`,
+      `${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`,
       '',
-      '*Order Items:*',
+      '*Items:*',
       ...cartLineItems.map(
         (item) =>
           `• ${item.quantity}× ${item.product.name} [${item.flavor}] @ ${formatMoney(item.unitPrice)} = ${formatMoney(item.subtotal)}`
       ),
       '',
       `Subtotal: ${formatMoney(cartSubtotal)}`,
-      ...(cartSavings > 0 ? [`Volume Savings: -${formatMoney(cartSavings)}`] : []),
+      ...(cartSavings > 0 ? [`Bulk savings: -${formatMoney(cartSavings)}`] : []),
       `${deliveryLabel}: ${deliveryFee === 0 ? 'Free' : formatMoney(deliveryFee)}`,
       `*Total: ${formatMoney(grandTotal)}*`,
       '',
-      '*Customer Information:*',
-      `👤 Name: ${data.contact}`,
-      ...(data.business ? [`🏢 Business: ${data.business}`] : []),
-      `📞 Phone: ${data.phone}`,
-      data.shipMethod === 'pickup'
-        ? '📦 Fulfillment: Customer Pickup'
-        : `📍 Address: ${data.street}, ${data.city}${data.landmark ? ` (${data.landmark})` : ''}`,
-      `💳 Payment: ${payLabels[data.payMethod]}`,
-      ...(data.notes ? [`📝 Notes: ${data.notes}`] : []),
+      '*Details:*',
+      `Name: ${data.contact}`,
+      ...(data.business ? [`Business: ${data.business}`] : []),
+      `Phone: ${data.phone}`,
+      data.shipMethod === 'pickup' ? 'Fulfillment: Pickup' : `Address: ${fullAddress}`,
+      `Payment: ${payLabels[data.payMethod]}`,
+      ...(data.notes ? [`Notes: ${data.notes}`] : []),
       '',
-      '_Please reply to confirm inventory reservation and dispatch timeframe._',
+      '_Please confirm stock and dispatch time._',
     ];
 
-    const encodedText = encodeURIComponent(messageLines.join('\n'));
-    const whatsappUrl = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodedText}`;
+    const message = messageLines.join('\n');
+    const whatsappUrl = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
 
     const newOrder: OrderRecord = {
       id: orderId,
@@ -463,7 +495,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       total: grandTotal,
       deliveryMethod: deliveryLabel,
       paymentMethod: payLabels[data.payMethod],
-      address: data.shipMethod === 'pickup' ? 'Store Pickup' : `${data.street}, ${data.city}`,
+      address: fullAddress,
       notes: data.notes,
       status: 'Sent on WhatsApp',
       whatsappUrl,
@@ -472,9 +504,8 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     trackWhatsAppOrder(orderId, cartLineItems, grandTotal, deliveryFee, data.shipMethod);
     setOrders((prev) => [newOrder, ...prev]);
     clearCart();
-    setIsCheckoutOpen(false);
 
-    return { url: whatsappUrl, orderId };
+    return { url: whatsappUrl, orderId, message };
   };
 
   const reorder = (orderId: string) => {
@@ -552,6 +583,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
         orders,
         submitWhatsAppOrder,
+        getQuickWhatsAppUrl,
         reorder,
 
         ageVerified,

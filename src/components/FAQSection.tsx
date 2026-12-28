@@ -38,13 +38,13 @@ const FAQS: FAQItem[] = [
     category: 'Fulfillment & Rates',
     question: 'What are the shipping times and delivery thresholds?',
     answer:
-      'Orders confirmed before 15:00 are dispatched same-day. We provide free standard shipping on orders over $100, free bulk delivery on commercial cases, and priority Same-Day Express or Hub Pickup options. Delivery within metropolitan areas typically completes in 1–3 business days.',
+      'Orders confirmed before 15:00 AEST are dispatched same-day across Australia. We provide free standard shipping on orders over $100 AUD, free bulk delivery on commercial cases, and priority Same-Day Express or Hub Pickup options. Delivery within major metro areas (Sydney, Melbourne, Brisbane, Perth, Adelaide) typically completes in 1–3 business days.',
   },
   {
     category: 'Compliance & Age Gate',
     question: 'What are the legal nicotine age verification requirements?',
     answer:
-      'We strictly enforce adult age verification protocols. Products sold are intended solely for adult consumers of legal age (21+ in the United States / 18+ where governed by Australian, UK, and international statute). Age certification is verified prior to dispatch.',
+      'We strictly enforce adult age verification protocols in accordance with Australian law. Products sold are intended solely for adult consumers aged 18+. Age certification is verified prior to dispatch.',
   },
 ];
 

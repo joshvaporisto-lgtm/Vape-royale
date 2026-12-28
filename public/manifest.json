@@ -1,6 +1,7 @@
 {
-  "short_name": "Vape Royale",
-  "name": "Vape Royale — Commercial Wholesale & Direct Fulfillment",
+  "lang": "en-AU",
+  "short_name": "Vape Royale AU",
+  "name": "Vape Royale Australia — Wholesale & Direct Fulfillment",
   "icons": [
     {
       "src": "/favicon.svg",

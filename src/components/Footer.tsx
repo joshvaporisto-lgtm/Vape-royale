@@ -138,10 +138,10 @@ export const Footer: React.FC = () => {
         {/* Legal & Age Disclaimer */}
         <div className="mt-6 pt-6 border-t border-white/10 text-[11px] text-[#6F6B64] leading-relaxed flex flex-col md:flex-row justify-between gap-4">
           <p className="max-w-3xl">
-            We strictly enforce adult age verification protocols. Products sold are intended solely for adult consumers of legal age (21+ in the United States / 18+ where governed by international statute). All manifests are confirmed directly with our warehouse desk.
+            We strictly enforce adult age verification protocols in accordance with Australian law. Products sold are intended solely for adult consumers aged 18+. Dispatching Australia-wide (Sydney, Melbourne, Brisbane, Perth, Adelaide & regional areas) — all manifests are confirmed directly with our warehouse desk.
           </p>
           <div className="shrink-0 text-[#9B9790] font-mono text-[11px]">
-            © {new Date().getFullYear()} Vape Royale Distribution. All rights reserved.
+            © {new Date().getFullYear()} Vape Royale Australia. All rights reserved.
           </div>
         </div>
       </div>

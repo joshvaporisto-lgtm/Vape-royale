@@ -74,7 +74,7 @@ export const trackPageView = (path: string, title?: string): void => {
 
 export const trackViewItem = (product: Product): void => {
   sendEvent('view_item', {
-    currency: 'USD',
+    currency: 'AUD',
     value: product.price,
     items: [
       {
@@ -95,7 +95,7 @@ export const trackAddToCart = (
   unitPrice: number
 ): void => {
   sendEvent('add_to_cart', {
-    currency: 'USD',
+    currency: 'AUD',
     value: Number((unitPrice * quantity).toFixed(2)),
     items: [
       {
@@ -121,7 +121,7 @@ export const trackBeginCheckout = (
   totalValue: number
 ): void => {
   sendEvent('begin_checkout', {
-    currency: 'USD',
+    currency: 'AUD',
     value: Number(totalValue.toFixed(2)),
     items: items.map((item) => ({
       item_id: item.product.id,
@@ -149,7 +149,7 @@ export const trackWhatsAppOrder = (
 ): void => {
   sendEvent('purchase', {
     transaction_id: orderId,
-    currency: 'USD',
+    currency: 'AUD',
     value: Number(grandTotal.toFixed(2)),
     shipping: Number(deliveryFee.toFixed(2)),
     shipping_tier: shipMethod,

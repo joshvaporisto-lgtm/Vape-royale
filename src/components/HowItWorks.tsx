@@ -7,13 +7,13 @@ export const HowItWorks: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-8 md:px-10 lg:px-14 xl:px-20 w-full min-w-0">
         <div className="max-w-xl mx-auto text-center mb-12">
           <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#80602D] mb-1">
-            Fulfillment Protocol
+            Simple 3-Step Order
           </div>
           <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#0C0E13] tracking-tight">
-            How Orders Are Dispatched
+            How Ordering Works
           </h2>
           <p className="mt-2 text-xs sm:text-sm text-[#6F6B64] leading-relaxed">
-            Direct warehouse transmission with zero payment processor delays.
+            No account needed, no long forms — order in under a minute.
           </p>
         </div>
 
@@ -25,15 +25,15 @@ export const HowItWorks: React.FC = () => {
                 STEP 01
               </div>
               <h3 className="text-base font-serif font-bold text-[#0C0E13] mb-2">
-                Configure Flavors & Case Units
+                Tap + Add or Pick Flavors
               </h3>
               <p className="text-xs text-[#6F6B64] leading-relaxed">
-                Choose unit quantities across any combination of flavors. Automatic volume tier discounts scale the price as batch sizes grow.
+                Add items in one tap or open Flavors to mix and match. Bulk discounts apply automatically inside your bag.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#EAE6DF] flex items-center gap-2 text-xs font-medium text-[#6F6B64]">
               <ShoppingBag className="w-4 h-4 text-[#80602D]" />
-              <span>Multi-flavor matrix ordering</span>
+              <span>One-tap add & bulk pricing</span>
             </div>
           </div>
 
@@ -44,15 +44,15 @@ export const HowItWorks: React.FC = () => {
                 STEP 02
               </div>
               <h3 className="text-base font-serif font-bold text-[#0C0E13] mb-2">
-                Transmit Order via WhatsApp
+                Send on WhatsApp in 30 Sec
               </h3>
               <p className="text-xs text-[#6F6B64] leading-relaxed">
-                Your checkout transcript generates a complete itemized manifest sent directly to our warehouse desk. Stock reservation is acknowledged within minutes.
+                Enter your name, phone, and address — or skip the form completely and send your bag straight to our WhatsApp chat.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#EAE6DF] flex items-center gap-2 text-xs font-medium text-[#6F6B64]">
               <MessageCircle className="w-4 h-4 text-[#124E33]" />
-              <span>Direct dispatch verification</span>
+              <span>Details saved for next time</span>
             </div>
           </div>
 
@@ -63,15 +63,15 @@ export const HowItWorks: React.FC = () => {
                 STEP 03
               </div>
               <h3 className="text-base font-serif font-bold text-[#0C0E13] mb-2">
-                Doorstep Delivery & Settlement
+                Fast Delivery & Easy Payment
               </h3>
               <p className="text-xs text-[#6F6B64] leading-relaxed">
-                Courier arrives with factory-sealed goods. Settle upon delivery via Cash on Delivery, Mobile Money, or direct commercial bank wire.
+                We confirm your stock right away and dispatch fast. Pay via PayID / Osko, Cash on Delivery, or Bank Transfer (EFT).
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#EAE6DF] flex items-center gap-2 text-xs font-medium text-[#6F6B64]">
               <Truck className="w-4 h-4 text-[#80602D]" />
-              <span>Free delivery on orders $100+</span>
+              <span>Free delivery across AU on orders $100+</span>
             </div>
           </div>
         </div>

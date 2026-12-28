@@ -1,7 +1,28 @@
-import React, { useState } from 'react';
-import { X, Check, ArrowRight, ShieldCheck, Truck, MessageCircle, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  Check,
+  MessageCircle,
+  AlertCircle,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  Zap,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { STORE_CONFIG } from '../data/storeData';
+import { trackWhatsAppClick } from '../utils/analytics';
+
+const PROFILE_STORAGE_KEY = 'sh_checkout_profile';
+
+interface SavedProfile {
+  contact?: string;
+  phone?: string;
+  address?: string;
+  business?: string;
+  shipMethod?: 'standard' | 'express' | 'pickup';
+  payMethod?: 'cod' | 'payid' | 'bank';
+}
 
 export const CheckoutModal: React.FC = () => {
   const {
@@ -9,29 +30,50 @@ export const CheckoutModal: React.FC = () => {
     setIsCheckoutOpen,
     cartLineItems,
     cartSubtotal,
-    cartSavings,
     freeShippingThreshold,
     formatMoney,
     submitWhatsAppOrder,
+    getQuickWhatsAppUrl,
     setIsOrdersOpen,
+    showToast,
   } = useStore();
 
   const [contact, setContact] = useState('');
   const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [business, setBusiness] = useState('');
-  const [street, setStreet] = useState('');
-  const [city, setCity] = useState('');
-  const [landmark, setLandmark] = useState('');
   const [notes, setNotes] = useState('');
+  const [showExtras, setShowExtras] = useState(false);
   const [shipMethod, setShipMethod] = useState<'standard' | 'express' | 'pickup'>('standard');
-  const [payMethod, setPayMethod] = useState<'cod' | 'momo' | 'bank'>('cod');
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [payMethod, setPayMethod] = useState<'cod' | 'payid' | 'bank'>('payid');
   const [formError, setFormError] = useState<string | null>(null);
-  const [lastPlacedOrder, setLastPlacedOrder] = useState<{ id: string; url: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [lastPlacedOrder, setLastPlacedOrder] = useState<{
+    id: string;
+    url: string;
+    message: string;
+  } | null>(null);
+
+  // Load saved details for effortless repeat ordering
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (raw) {
+        const saved: SavedProfile = JSON.parse(raw);
+        if (saved.contact) setContact(saved.contact);
+        if (saved.phone) setPhone(saved.phone);
+        if (saved.address) setAddress(saved.address);
+        if (saved.business) setBusiness(saved.business);
+        if (saved.shipMethod) setShipMethod(saved.shipMethod);
+        if (saved.payMethod) setPayMethod(saved.payMethod);
+      }
+    } catch {
+      // storage unavailable
+    }
+  }, []);
 
   if (!isCheckoutOpen) return null;
 
-  // Calculate delivery fee
   const isFreeStandard = cartSubtotal >= freeShippingThreshold;
   let deliveryFee = 0;
   if (shipMethod === 'express') {
@@ -42,67 +84,111 @@ export const CheckoutModal: React.FC = () => {
 
   const grandTotal = cartSubtotal + deliveryFee;
 
+  const handleClose = () => {
+    setIsCheckoutOpen(false);
+    setLastPlacedOrder(null);
+    setFormError(null);
+    setCopied(false);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
     if (!contact.trim()) {
-      setFormError('Please provide your full contact name.');
+      setFormError('Please enter your name.');
       return;
     }
     if (!phone.trim()) {
-      setFormError('Please provide your WhatsApp contact number.');
+      setFormError('Please enter your phone / WhatsApp number.');
       return;
     }
-    if (shipMethod !== 'pickup' && (!street.trim() || !city.trim())) {
-      setFormError('Please enter your complete delivery street and city.');
+    if (shipMethod !== 'pickup' && !address.trim()) {
+      setFormError('Please enter your delivery address.');
       return;
     }
-    if (!ageConfirmed) {
-      setFormError('You must confirm that you meet the legal nicotine age requirement.');
-      return;
+
+    // Remember details for next order
+    try {
+      localStorage.setItem(
+        PROFILE_STORAGE_KEY,
+        JSON.stringify({
+          contact: contact.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          business: business.trim(),
+          shipMethod,
+          payMethod,
+        })
+      );
+    } catch {
+      // storage unavailable
     }
 
     const result = submitWhatsAppOrder({
-      contact,
-      phone,
-      business,
-      street,
-      city,
-      landmark,
+      contact: contact.trim(),
+      phone: phone.trim(),
+      business: business.trim() || undefined,
+      address: address.trim(),
       shipMethod,
       payMethod,
-      notes,
+      notes: notes.trim() || undefined,
     });
 
-    setLastPlacedOrder({ id: result.orderId, url: result.url });
+    setLastPlacedOrder({
+      id: result.orderId,
+      url: result.url,
+      message: result.message,
+    });
 
-    // Open WhatsApp in new tab
+    // Open WhatsApp via anchor click (reliable across mobile browsers and avoids window.open)
     try {
-      window.open(result.url, '_blank', 'noopener,noreferrer');
+      const link = document.createElement('a');
+      link.href = result.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     } catch {
-      // browser popup catch
+      // Fallback: user can tap the Open in WhatsApp button on the confirmation screen
+    }
+  };
+
+  const handleCopy = async () => {
+    if (!lastPlacedOrder) return;
+    try {
+      await navigator.clipboard.writeText(lastPlacedOrder.message);
+      setCopied(true);
+      showToast('Order message copied');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast('Could not copy automatically');
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 lg:p-10 overflow-y-auto bg-[#07090C]/85 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-[#EAE6DF] overflow-hidden my-auto max-h-[94vh] flex flex-col">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-[#07090C]/85 backdrop-blur-xs animate-in fade-in duration-150"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[#EAE6DF] overflow-hidden my-auto max-h-[94vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#EAE6DF] bg-[#FAF8F5]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#EAE6DF] bg-[#FAF8F5]">
           <div>
-            <h2 className="text-sm font-serif font-bold text-[#0C0E13] tracking-wide">
-              Commercial Order Manifest & WhatsApp Dispatch
+            <h2 className="text-sm sm:text-base font-serif font-bold text-[#0C0E13]">
+              {lastPlacedOrder ? 'Order Ready' : 'Quick Checkout'}
             </h2>
-            <p className="text-xs text-[#6F6B64] mt-0.5">
-              Review delivery coordinates and format structured transmission
+            <p className="text-[11px] text-[#6F6B64] mt-0.5">
+              {lastPlacedOrder
+                ? 'Tap below to send your order on WhatsApp'
+                : '30 seconds · confirm & pay via WhatsApp'}
             </p>
           </div>
           <button
-            onClick={() => {
-              setIsCheckoutOpen(false);
-              setLastPlacedOrder(null);
-            }}
+            onClick={handleClose}
             className="w-7 h-7 rounded-lg flex items-center justify-center text-[#6F6B64] hover:text-[#0C0E13] hover:bg-[#EAE6DF] transition-colors cursor-pointer"
             aria-label="Close"
           >
@@ -112,44 +198,72 @@ export const CheckoutModal: React.FC = () => {
 
         {/* Success confirmation view */}
         {lastPlacedOrder ? (
-          <div className="p-8 text-center flex flex-col items-center max-w-lg mx-auto">
+          <div className="p-6 sm:p-8 text-center flex flex-col items-center">
             <div className="w-12 h-12 rounded-full bg-[#EBF4EE] text-[#124E33] flex items-center justify-center mb-3">
               <Check className="w-6 h-6" />
             </div>
 
             <h3 className="text-lg font-serif font-bold text-[#0C0E13]">
-              Manifest {lastPlacedOrder.id} Generated
+              Order {lastPlacedOrder.id} Saved
             </h3>
 
-            <p className="mt-2 text-xs sm:text-sm text-[#6F6B64] leading-relaxed">
-              Your order transcript has been compiled for the warehouse WhatsApp desk. Click below if your WhatsApp window did not open automatically.
+            <p className="mt-1.5 text-xs text-[#6F6B64] leading-relaxed max-w-sm">
+              If WhatsApp didn’t open automatically, tap the green button below to send your order straight to our desk.
             </p>
 
-            <div className="mt-6 flex flex-col sm:flex-row gap-3 w-full">
+            <div className="mt-5 flex flex-col gap-2.5 w-full">
               <a
                 href={lastPlacedOrder.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#124E33] hover:bg-[#0E3F29] text-white font-semibold text-xs transition-all shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#124E33] hover:bg-[#0E3F29] text-white font-semibold text-xs transition-all shadow-sm"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Open in WhatsApp</span>
               </a>
 
-              <button
-                onClick={() => {
-                  setIsCheckoutOpen(false);
-                  setIsOrdersOpen(true);
-                }}
-                className="px-5 py-3 rounded-lg bg-[#FAF8F5] hover:bg-[#EAE6DF] text-[#0C0E13] font-semibold text-xs transition-colors cursor-pointer border border-[#EAE6DF]"
-              >
-                View Past Orders
-              </button>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#FAF8F5] hover:bg-[#EAE6DF] text-[#0C0E13] font-semibold text-xs transition-colors cursor-pointer border border-[#EAE6DF]"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-[#124E33]" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? 'Copied' : 'Copy Message'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleClose();
+                    setIsOrdersOpen(true);
+                  }}
+                  className="px-4 py-2.5 rounded-lg bg-[#FAF8F5] hover:bg-[#EAE6DF] text-[#0C0E13] font-semibold text-xs transition-colors cursor-pointer border border-[#EAE6DF]"
+                >
+                  Order History
+                </button>
+              </div>
             </div>
           </div>
         ) : (
-          /* Checkout Form */
-          <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-6">
+          /* Streamlined Checkout Form */
+          <form onSubmit={handleSubmit} className="p-5 overflow-y-auto flex-1 space-y-4">
+            {/* In a hurry? Skip the form */}
+            {cartLineItems.length > 0 && (
+              <a
+                href={getQuickWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackWhatsAppClick('checkout_skip_form')}
+                className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#EBF4EE] hover:bg-[#DCECE1] border border-[#C7DFCE] text-[#124E33] transition-colors"
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  <Zap className="w-3.5 h-3.5 shrink-0" />
+                  <span>In a hurry? Skip form & chat on WhatsApp</span>
+                </span>
+                <MessageCircle className="w-4 h-4 shrink-0" />
+              </a>
+            )}
+
             {formError && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
@@ -157,267 +271,196 @@ export const CheckoutModal: React.FC = () => {
               </div>
             )}
 
-            {/* Customer Contact Section */}
+            {/* Compact Order Summary Line */}
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE6DF] flex items-center justify-between text-xs">
+              <span className="text-stone-600">
+                <strong className="text-[#0C0E13]">
+                  {cartLineItems.reduce((sum, i) => sum + i.quantity, 0)} items
+                </strong>{' '}
+                · {cartLineItems.length} {cartLineItems.length === 1 ? 'flavor' : 'flavors'}
+              </span>
+              <span className="font-mono font-bold text-[#0C0E13] tabular-nums">
+                {formatMoney(cartSubtotal)}
+              </span>
+            </div>
+
+            {/* Delivery Method Toggle */}
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#80602D] mb-2">
-                1. Contact & Recipient Coordinates
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#80602D] mb-1.5">
+                Delivery
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
-                    Contact Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Jordan Miller"
-                    value={contact}
-                    onChange={(e) => setContact(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
-                    WhatsApp Phone Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="e.g. +61 480 850 123"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
-                    Business / Store Legal Name (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Apex Vapor LLC (or leave blank for personal delivery)"
-                    value={business}
-                    onChange={(e) => setBusiness(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
-                  />
-                </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  {
+                    id: 'standard',
+                    label: 'Standard',
+                    sub: isFreeStandard ? 'Free' : formatMoney(STORE_CONFIG.deliveryFee),
+                  },
+                  {
+                    id: 'express',
+                    label: 'Express',
+                    sub: formatMoney(STORE_CONFIG.expressFee),
+                  },
+                  {
+                    id: 'pickup',
+                    label: 'Pickup',
+                    sub: 'Free',
+                  },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setShipMethod(opt.id as 'standard' | 'express' | 'pickup')}
+                    className={`py-2 px-2 rounded-lg border text-center transition-all cursor-pointer ${
+                      shipMethod === opt.id
+                        ? 'border-[#0C0E13] bg-[#0C0E13] text-white'
+                        : 'border-[#EAE6DF] bg-white text-[#0C0E13] hover:border-[#C5A880]'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{opt.label}</div>
+                    <div
+                      className={`text-[10px] font-mono mt-0.5 ${
+                        shipMethod === opt.id ? 'text-[#D4B68D]' : 'text-[#6F6B64]'
+                      }`}
+                    >
+                      {opt.sub}
+                    </div>
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Delivery Method Options */}
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#80602D] mb-2">
-                2. Fulfillment Method
+            {/* Essential Fields Only */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
+                  Your Name *
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  autoComplete="name"
+                  required
+                  placeholder="Full name"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  className="w-full px-3 py-2.5 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
+                />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <label
-                  className={`p-3 rounded-lg border cursor-pointer transition-all flex flex-col justify-between ${
-                    shipMethod === 'standard'
-                      ? 'border-[#0C0E13] bg-[#FAF8F5] ring-1 ring-[#0C0E13]'
-                      : 'border-[#EAE6DF] hover:border-[#D4B68D] bg-white'
-                  }`}
-                >
-                  <div>
-                    <input
-                      type="radio"
-                      name="shipMethod"
-                      value="standard"
-                      checked={shipMethod === 'standard'}
-                      onChange={() => setShipMethod('standard')}
-                      className="sr-only"
-                    />
-                    <div className="font-semibold text-xs text-[#0C0E13]">Standard Delivery</div>
-                    <div className="text-[11px] text-[#6F6B64] mt-0.5">1–3 business days</div>
-                  </div>
-                  <div className="mt-2 text-xs font-mono font-semibold text-[#0C0E13]">
-                    {isFreeStandard ? 'Free ($0.00)' : formatMoney(STORE_CONFIG.deliveryFee)}
-                  </div>
-                </label>
 
-                <label
-                  className={`p-3 rounded-lg border cursor-pointer transition-all flex flex-col justify-between ${
-                    shipMethod === 'express'
-                      ? 'border-[#0C0E13] bg-[#FAF8F5] ring-1 ring-[#0C0E13]'
-                      : 'border-[#EAE6DF] hover:border-[#D4B68D] bg-white'
-                  }`}
-                >
-                  <div>
-                    <input
-                      type="radio"
-                      name="shipMethod"
-                      value="express"
-                      checked={shipMethod === 'express'}
-                      onChange={() => setShipMethod('express')}
-                      className="sr-only"
-                    />
-                    <div className="font-semibold text-xs text-[#0C0E13]">Same-Day Express</div>
-                    <div className="text-[11px] text-[#6F6B64] mt-0.5">Priority dispatch</div>
-                  </div>
-                  <div className="mt-2 text-xs font-mono font-semibold text-[#0C0E13]">
-                    {formatMoney(STORE_CONFIG.expressFee)}
-                  </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
+                  Phone / WhatsApp *
                 </label>
-
-                <label
-                  className={`p-3 rounded-lg border cursor-pointer transition-all flex flex-col justify-between ${
-                    shipMethod === 'pickup'
-                      ? 'border-[#0C0E13] bg-[#FAF8F5] ring-1 ring-[#0C0E13]'
-                      : 'border-[#EAE6DF] hover:border-[#D4B68D] bg-white'
-                  }`}
-                >
-                  <div>
-                    <input
-                      type="radio"
-                      name="shipMethod"
-                      value="pickup"
-                      checked={shipMethod === 'pickup'}
-                      onChange={() => setShipMethod('pickup')}
-                      className="sr-only"
-                    />
-                    <div className="font-semibold text-xs text-[#0C0E13]">Hub Pickup</div>
-                    <div className="text-[11px] text-[#6F6B64] mt-0.5">Direct warehouse dock</div>
-                  </div>
-                  <div className="mt-2 text-xs font-mono font-semibold text-[#124E33]">Free</div>
-                </label>
+                <input
+                  type="tel"
+                  name="tel"
+                  autoComplete="tel"
+                  required
+                  placeholder="04XX XXX XXX"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-3 py-2.5 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
+                />
               </div>
 
               {shipMethod !== 'pickup' && (
-                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
-                      Street Address *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. 742 Evergreen Terrace, Suite 100"
-                      value={street}
-                      onChange={(e) => setStreet(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
-                      City / State *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Sydney, NSW"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
-                      Delivery Landmark / Gate Notes
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Loading bay #2, buzzer 4"
-                      value={landmark}
-                      onChange={(e) => setLandmark(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
-                    />
-                  </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
+                    Delivery Address *
+                  </label>
+                  <input
+                    type="text"
+                    name="street-address"
+                    autoComplete="street-address"
+                    required
+                    placeholder="Street, suburb, state & postcode (e.g. 120 George St, Sydney NSW 2000)"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="w-full px-3 py-2.5 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
+                  />
                 </div>
               )}
             </div>
 
             {/* Payment Method */}
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#80602D] mb-2">
-                3. Settlement Method
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#80602D] mb-1.5">
+                Payment
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'cod', label: 'Cash on Delivery', sub: 'Pay upon courier arrival' },
-                  { id: 'momo', label: 'Mobile Money', sub: 'Instant digital transfer' },
-                  { id: 'bank', label: 'Bank Wire / EFT', sub: 'Commercial invoice on WhatsApp' },
+                  { id: 'payid', label: 'PayID / Osko' },
+                  { id: 'cod', label: 'Cash on Delivery' },
+                  { id: 'bank', label: 'Bank / EFT' },
                 ].map((item) => (
-                  <label
+                  <button
                     key={item.id}
-                    className={`p-3 rounded-lg border cursor-pointer transition-all ${
+                    type="button"
+                    onClick={() => setPayMethod(item.id as 'cod' | 'payid' | 'bank')}
+                    className={`py-2 px-1.5 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer truncate ${
                       payMethod === item.id
-                        ? 'border-[#0C0E13] bg-[#FAF8F5] ring-1 ring-[#0C0E13]'
-                        : 'border-[#EAE6DF] hover:border-[#D4B68D] bg-white'
+                        ? 'border-[#0C0E13] bg-[#0C0E13] text-white'
+                        : 'border-[#EAE6DF] bg-white text-[#0C0E13] hover:border-[#C5A880]'
                     }`}
                   >
-                    <input
-                      type="radio"
-                      name="payMethod"
-                      value={item.id}
-                      checked={payMethod === item.id}
-                      onChange={() => setPayMethod(item.id as 'cod' | 'momo' | 'bank')}
-                      className="sr-only"
-                    />
-                    <div className="font-semibold text-xs text-[#0C0E13]">{item.label}</div>
-                    <div className="text-[11px] text-[#6F6B64] mt-0.5">{item.sub}</div>
-                  </label>
+                    {item.label}
+                  </button>
                 ))}
               </div>
             </div>
 
-            {/* Order Notes */}
+            {/* Collapsible Optional Fields */}
             <div>
-              <label className="block text-xs font-semibold text-[#3C3A36] mb-1">
-                Order Notes & Flavor Backup Preferences (Optional)
-              </label>
-              <textarea
-                rows={2}
-                placeholder="Mention backup flavor substitutions or special warehouse dispatch instructions..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full p-2.5 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] focus:ring-1 focus:ring-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
-              />
+              <button
+                type="button"
+                onClick={() => setShowExtras((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#6F6B64] hover:text-[#0C0E13] cursor-pointer"
+              >
+                {showExtras ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                <span>Add note or business name (optional)</span>
+              </button>
+
+              {showExtras && (
+                <div className="mt-2.5 space-y-2.5 animate-in fade-in duration-150">
+                  <input
+                    type="text"
+                    placeholder="Business name (optional)"
+                    value={business}
+                    onChange={(e) => setBusiness(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
+                  />
+                  <textarea
+                    rows={2}
+                    placeholder="Gate code, delivery note, or backup flavor..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="w-full p-2.5 text-xs rounded-lg border border-[#EAE6DF] focus:outline-none focus:border-[#B89360] bg-[#FAF8F5] text-[#0C0E13]"
+                  />
+                </div>
+              )}
             </div>
 
-            {/* Legal Nicotine Compliance Confirmation */}
-            <div className="p-3.5 rounded-lg bg-[#FAF8F5] border border-[#EAE6DF]">
-              <label className="flex items-start gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  required
-                  checked={ageConfirmed}
-                  onChange={(e) => setAgeConfirmed(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-[#0C0E13] focus:ring-[#0C0E13] accent-[#0C0E13]"
-                />
-                <span className="text-xs text-[#3C3A36] leading-normal">
-                  I certify under penalty of law that I am of legal age (21+ in the US / 18+ where applicable) for nicotine product purchases in my jurisdiction.
-                </span>
-              </label>
-            </div>
-
-            {/* Submit Action Bar */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#EAE6DF]">
-              <div>
-                <span className="text-xs text-[#6F6B64] block">Total Manifest Settlement:</span>
+            {/* Submit Bar */}
+            <div className="pt-3 border-t border-[#EAE6DF] space-y-2.5">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs text-[#6F6B64] font-medium">Total to confirm</span>
                 <span className="font-mono text-xl font-extrabold text-[#0C0E13] tabular-nums">
                   {formatMoney(grandTotal)}
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setIsCheckoutOpen(false)}
-                  className="px-4 py-2.5 rounded-lg border border-[#EAE6DF] text-xs font-semibold text-[#3C3A36] hover:bg-[#FAF8F5] transition-colors cursor-pointer"
-                >
-                  Back to Manifest
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#124E33] hover:bg-[#0E3F29] text-white text-xs font-semibold shadow-sm transition-all cursor-pointer"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Transmit Order to WhatsApp Desk</span>
-                </button>
-              </div>
+              <button
+                type="submit"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-lg bg-[#124E33] hover:bg-[#0E3F29] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Send Order on WhatsApp</span>
+              </button>
+
+              <p className="text-[11px] text-center text-[#6F6B64]">
+                No online card required · By ordering, you confirm you are 18+ in Australia.
+              </p>
             </div>
           </form>
         )}

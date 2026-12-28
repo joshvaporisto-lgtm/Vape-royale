@@ -25,9 +25,9 @@ export const Header: React.FC = () => {
       <div className="bg-[#07090C] text-stone-300 text-xs py-2 border-b border-[#C5A880]/20 w-full overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 md:px-10 lg:px-14 xl:px-20 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-0.5 tracking-normal text-stone-300 text-[11px] sm:text-xs">
-            <span className="font-semibold text-white">Commercial Wholesale & Retail Fulfillment</span>
+            <span className="font-semibold text-white">Australia-Wide Wholesale & Retail Fulfillment</span>
             <span aria-hidden="true" className="text-[#C5A880]/50 hidden sm:inline">·</span>
-            <span className="block sm:inline">Free delivery on orders over <strong className="text-[#D4B68D] font-mono">${STORE_CONFIG.freeShippingThreshold}</strong></span>
+            <span className="block sm:inline">Free delivery over <strong className="text-[#D4B68D] font-mono">${STORE_CONFIG.freeShippingThreshold} AUD</strong></span>
           </div>
 
           <div className="flex items-center justify-center gap-3 sm:gap-4 text-xs font-medium shrink-0">

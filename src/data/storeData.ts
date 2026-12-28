@@ -569,12 +569,12 @@ export const PRODUCTS: Product[] = [
 ];
 
 export const DEMO_WHOLESALE_ACCOUNT: WholesaleAccount = {
-  business: 'Apex Vapor & Smoke LLC',
-  contact: 'Marcus Vance',
+  business: 'Harbour Vapor Pty Ltd',
+  contact: 'Lachlan Reid',
   email: 'vapesale731@gmail.com',
-  phone: '+1 (555) 342-8901',
-  ein: '84-2910394-TX',
-  license: 'TX-VAPE-99120',
-  region: 'Austin, TX',
-  type: 'Vape & Smoke Retailer',
+  phone: '+61 480 850 123',
+  ein: 'ABN 52 841 903 214',
+  license: 'NSW-VAPE-99120',
+  region: 'Sydney, NSW',
+  type: 'Vape & Tobacconist Retailer',
 };

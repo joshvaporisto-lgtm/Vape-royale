@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Layers, MessageCircle, ShoppingBag, Clock } from 'lucide-react';
+import { Home, Layers, MessageCircle, ShoppingBag, Clock, ArrowRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { STORE_CONFIG } from '../data/storeData';
 import { trackWhatsAppClick } from '../utils/analytics';
@@ -9,7 +9,14 @@ export const MobileTabBar: React.FC = () => {
     setActiveCategory,
     setSearchQuery,
     cartCount,
+    cartSubtotal,
+    formatMoney,
+    isCartOpen,
+    isCheckoutOpen,
+    isOrdersOpen,
+    activeProductId,
     setIsCartOpen,
+    setIsCheckoutOpen,
     setIsOrdersOpen,
     orders,
   } = useStore();
@@ -17,6 +24,9 @@ export const MobileTabBar: React.FC = () => {
   const directWhatsAppUrl = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(
     'Hi Vape Royale, I would like to inquire about placing an order.'
   )}`;
+
+  const showFloatingCartBar =
+    cartCount > 0 && !isCartOpen && !isCheckoutOpen && !isOrdersOpen && !activeProductId;
 
   return (
     <>
@@ -32,6 +42,30 @@ export const MobileTabBar: React.FC = () => {
         <MessageCircle className="w-4 h-4 fill-white" />
         <span>WhatsApp Dispatch</span>
       </a>
+
+      {/* Mobile Floating Checkout Bar (visible whenever bag has items) */}
+      {showFloatingCartBar && (
+        <div className="md:hidden fixed bottom-[76px] left-3 right-3 z-40 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <button
+            type="button"
+            onClick={() => setIsCheckoutOpen(true)}
+            className="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#124E33] hover:bg-[#0E3F29] text-white shadow-xl border border-[#1B6343]/60 cursor-pointer"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="min-w-6 h-6 px-1.5 rounded-md bg-white/15 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                {cartCount}
+              </span>
+              <span className="text-xs font-semibold truncate">
+                Checkout · <span className="font-mono">{formatMoney(cartSubtotal)}</span>
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#E6D1AE] shrink-0">
+              <span>Order</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
